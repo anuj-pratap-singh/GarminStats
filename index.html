@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Garmin Stats</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Local FIT Analyzer</p>
+        <h1>Import a Garmin <code>.fit</code> file and inspect the activity in V2.</h1>
+        <p class="hero-text">
+          This version keeps a local activity history, derives kilometer splits from the samples,
+          links the breadcrumb track with the charts, and shows training zones from the parsed data.
+        </p>
+      </div>
+      <div class="hero-actions">
+        <label class="dropzone" id="dropzone">
+          <input id="file-input" type="file" accept=".fit">
+          <span class="dropzone-title">Drop FIT file here</span>
+          <span class="dropzone-subtitle">or click to choose a file</span>
+        </label>
+        <div class="status-panel">
+          <div class="status-row">
+            <span>Status</span>
+            <strong id="status-text">Waiting for file</strong>
+          </div>
+          <div class="status-row">
+            <span>File</span>
+            <strong id="file-name">None</strong>
+          </div>
+          <button id="load-sample" class="ghost-button" type="button">Load bundled CSV preview</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="app" class="app hidden">
+      <section class="workspace-grid">
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">Library</p>
+              <h2>Activity History</h2>
+            </div>
+          </div>
+          <div id="history-list" class="history-list"></div>
+        </article>
+
+        <article class="panel panel-large">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">Route</p>
+              <h2>Interactive Breadcrumb Track</h2>
+            </div>
+            <div class="track-controls">
+              <label for="track-metric">Color by</label>
+              <select id="track-metric">
+                <option value="pace">Pace</option>
+                <option value="heart_rate">Heart rate</option>
+                <option value="power">Power</option>
+                <option value="elevation">Elevation</option>
+              </select>
+            </div>
+          </div>
+          <svg id="track-svg" class="track-svg" viewBox="0 0 720 420" aria-label="Activity track"></svg>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">Selection</p>
+              <h2>Point Details</h2>
+            </div>
+          </div>
+          <div id="point-details"></div>
+        </article>
+      </section>
+
+      <section class="summary-grid" id="summary-grid"></section>
+
+      <section id="comparison-panel" class="panel hidden">
+        <div class="panel-head">
+          <div>
+            <p class="panel-kicker">Compare</p>
+            <h2>Side-By-Side Activity Comparison</h2>
+          </div>
+          <p id="comparison-note" class="panel-note">Select another loaded activity from history to compare.</p>
+        </div>
+        <div id="comparison-summary" class="comparison-grid"></div>
+        <div class="table-wrap comparison-table-wrap">
+          <table id="comparison-table">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="pause-gap-panel" class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="panel-kicker">V2.2</p>
+            <h2>Pause And Gap Summary</h2>
+          </div>
+          <p class="panel-note">Markers are shown on the charts and on the breadcrumb.</p>
+        </div>
+        <div id="pause-gap-summary" class="comparison-grid"></div>
+      </section>
+
+      <section id="split-analysis-panel" class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="panel-kicker">V2.3</p>
+            <h2>Split Analysis Cards</h2>
+          </div>
+          <p class="panel-note">Derived from the kilometer splits table below.</p>
+        </div>
+        <div id="split-analysis" class="comparison-grid"></div>
+      </section>
+
+      <section class="panel-grid">
+        <article class="panel panel-side">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">Interpretation</p>
+              <h2>What Stands Out</h2>
+            </div>
+          </div>
+          <div id="insights" class="insight-list"></div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">Zones</p>
+              <h2>Heart Rate and Power</h2>
+            </div>
+          </div>
+          <div id="zones" class="zones-panel"></div>
+        </article>
+      </section>
+
+      <section class="chart-grid">
+        <article class="panel">
+          <div class="panel-head"><div><p class="panel-kicker">Trend</p><h2>Heart Rate</h2></div></div>
+          <svg id="chart-heart-rate" class="chart-svg" viewBox="0 0 720 240"></svg>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head"><div><p class="panel-kicker">Trend</p><h2>Power</h2></div></div>
+          <svg id="chart-power" class="chart-svg" viewBox="0 0 720 240"></svg>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head"><div><p class="panel-kicker">Trend</p><h2>Elevation</h2></div></div>
+          <svg id="chart-altitude" class="chart-svg" viewBox="0 0 720 240"></svg>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head"><div><p class="panel-kicker">Trend</p><h2>Pace</h2></div></div>
+          <svg id="chart-pace" class="chart-svg" viewBox="0 0 720 240"></svg>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head"><div><p class="panel-kicker">Trend</p><h2>Cadence</h2></div></div>
+          <svg id="chart-cadence" class="chart-svg" viewBox="0 0 720 240"></svg>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">Coverage</p>
+              <h2>Data Quality</h2>
+            </div>
+          </div>
+          <div id="coverage" class="coverage-list"></div>
+        </article>
+      </section>
+
+      <section class="panel-grid">
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">Derived</p>
+              <h2>Kilometer Splits</h2>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="km-splits-table">
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">From FIT</p>
+              <h2>Laps</h2>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="laps-table">
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="panel-kicker">Samples</p>
+            <h2>Time-Series Table</h2>
+          </div>
+          <p class="panel-note" id="table-note">Showing the first 200 rows.</p>
+        </div>
+        <div class="table-wrap">
+          <table id="samples-table">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
